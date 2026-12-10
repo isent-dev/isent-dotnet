@@ -1,0 +1,8 @@
+bin/
+obj/
+artifacts/
+coverage/
+.nuget/
+prism.log
+tests/contract/prism/node_modules/
+.DS_Store

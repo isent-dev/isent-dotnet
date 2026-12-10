@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <PackageId>Isent.Extensions.DependencyInjection</PackageId>
+    <RootNamespace>Isent.Extensions.DependencyInjection</RootNamespace>
+    <Description>Registers the isent client with Microsoft.Extensions.DependencyInjection: a typed HttpClient from IHttpClientFactory, options bound from the "Isent" configuration section, and a webhook verifier.</Description>
+    <PackageTags>$(PackageTags);dependency-injection;aspnetcore</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../Isent/Isent.csproj" />
+    <PackageReference Include="Microsoft.Extensions.Http" />
+    <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" />
+    <PackageReference Include="Microsoft.Extensions.Configuration.Binder" />
+  </ItemGroup>
+</Project>

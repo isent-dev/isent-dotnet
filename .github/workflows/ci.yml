@@ -1,0 +1,115 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_NOLOGO: "1"
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: "1"
+  NUGET_PACKAGES: ${{ github.workspace }}/.nuget/packages
+
+jobs:
+  test:
+    name: .NET ${{ matrix.sdk }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON((github.event.repository.visibility == 'public' || github.event_name == 'workflow_dispatch') && '[{"sdk":"8.0.x","lint":true},{"sdk":"10.0.x","lint":false}]' || '[{"sdk":"8.0.x","lint":true}]') }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        id: setup
+        with:
+          dotnet-version: ${{ matrix.sdk }}
+      - name: Use the ${{ matrix.sdk }} SDK
+        env:
+          SDK_VERSION: ${{ steps.setup.outputs.dotnet-version }}
+        run: |
+          jq --arg v "$SDK_VERSION" '.sdk.version = $v | .sdk.rollForward = "latestPatch"' global.json > global.json.tmp
+          mv global.json.tmp global.json
+          dotnet --version
+      - name: Cache NuGet packages
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.NUGET_PACKAGES }}
+          key: nuget-${{ runner.os }}-${{ matrix.sdk }}-${{ hashFiles('Directory.Packages.props', '**/*.csproj', '.config/dotnet-tools.json') }}
+          restore-keys: nuget-${{ runner.os }}-${{ matrix.sdk }}-
+      - run: dotnet restore Isent.sln
+      - run: dotnet tool restore
+      - name: Format
+        if: matrix.lint
+        run: |
+          for attempt in 1 2 3; do
+            set +e
+            out=$(dotnet format Isent.sln --verify-no-changes --no-restore 2>&1)
+            rc=$?
+            set -e
+            if [ -n "$out" ]; then printf '%s\n' "$out"; fi
+            if [ "$rc" -eq 0 ]; then exit 0; fi
+            if [ "$rc" -ne 4 ] || ! grep -Fq "Unable to locate dotnet CLI" <<< "$out"; then
+              exit "$rc"
+            fi
+            echo "Retrying dotnet format after upstream ProcessRunner stdout race (attempt $attempt)..."
+          done
+          exit 4
+      - run: dotnet build Isent.sln -c Release --no-restore
+      - name: Unit tests
+        run: >-
+          dotnet coverlet tests/Isent.Tests/bin/Release/net8.0/Isent.Tests.dll --target dotnet
+          --targetargs "test tests/Isent.Tests -c Release --no-build" --format cobertura --output coverage/
+        env:
+          DOTNET_ROLL_FORWARD: Major
+      - name: Pack
+        if: matrix.lint
+        run: dotnet pack Isent.sln -c Release --no-build -o artifacts
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        if: matrix.lint
+        with:
+          bun-version-file: tests/contract/prism/package.json
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: matrix.lint
+        with:
+          node-version: 24
+      - name: Contract tests against a Prism mock
+        if: matrix.lint
+        run: |
+          (cd tests/contract/prism && bun install --frozen-lockfile --ignore-scripts)
+          tests/contract/prism/node_modules/.bin/prism mock -h 127.0.0.1 -p 4010 openapi/isent.openapi.json > prism.log 2>&1 &
+          for _ in $(seq 1 60); do grep -q "listening" prism.log && break; sleep 1; done
+          ISENT_CONTRACT_URL=http://127.0.0.1:4010 dotnet test tests/Isent.ContractTests -c Release --no-build
+
+  release-guards:
+    name: Verify release guard scripts
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: Verify guard.mjs and registry.mjs load cleanly
+        run: |
+          node scripts/release/guard.mjs version semver 1.0.0
+          node --input-type=module -e '
+            import * as reg from "./scripts/release/registry.mjs";
+            if (typeof reg.checkNpm !== "function" || typeof reg.checkGo !== "function") process.exit(1);
+          '

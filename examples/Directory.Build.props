@@ -1,0 +1,12 @@
+<Project>
+  <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <!-- The documentation file lets the build flag unused usings (IDE0005); examples have no public API to document. -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <!-- Examples read like application code: no ConfigureAwait, no LoggerMessage source generators. -->
+    <NoWarn>$(NoWarn);CS1591;CA2007;CA1848</NoWarn>
+  </PropertyGroup>
+</Project>

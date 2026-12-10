@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+
+  <!-- The SDK from this repository by default; -p:IsentSource=registry takes the newest Isent package from NuGet. -->
+  <ItemGroup Condition="'$(IsentSource)' != 'registry'">
+    <ProjectReference Include="../../src/Isent/Isent.csproj" />
+  </ItemGroup>
+
+  <PropertyGroup Condition="'$(IsentSource)' == 'registry'">
+    <CentralPackageFloatingVersionsEnabled>true</CentralPackageFloatingVersionsEnabled>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(IsentSource)' == 'registry'">
+    <PackageReference Include="Isent" VersionOverride="*" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <DefineConstants>$(DefineConstants);SMOKE_MAILBOX_ONLY</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../examples/Smoke/Program.cs" Link="SmokeProgram.cs" />
+    <ProjectReference Include="../../src/Isent/Isent.csproj" />
+    <ProjectReference Include="../../src/Isent.Extensions.DependencyInjection/Isent.Extensions.DependencyInjection.csproj" />
+    <PackageReference Include="Microsoft.Extensions.Configuration" />
+  </ItemGroup>
+</Project>

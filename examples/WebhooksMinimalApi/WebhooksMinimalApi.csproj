@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <ItemGroup>
+    <ProjectReference Include="../../src/Isent/Isent.csproj" />
+    <ProjectReference Include="../../src/Isent.Extensions.DependencyInjection/Isent.Extensions.DependencyInjection.csproj" />
+  </ItemGroup>
+</Project>
