@@ -118,7 +118,7 @@ internal sealed class IsentHttp : IDisposable
         var idempotencyKey = request.Idempotent
             ? NonBlank(options?.IdempotencyKey) ?? NonBlank(Find(options?.Headers, "Idempotency-Key")) ?? UuidV7.NewId()
             : null;
-        var headers = RequestHeaders(options?.Headers, idempotencyKey, request.Idempotent);
+        var headers = RequestHeaders<T>(options?.Headers, idempotencyKey, request.Idempotent);
         var retryable = request.Method == HttpMethod.Get || idempotencyKey is not null;
         var timeout = options?.Timeout ?? Timeout;
         var maxRetries = options?.MaxRetries ?? MaxRetries;
@@ -208,11 +208,11 @@ internal sealed class IsentHttp : IDisposable
             : null;
     }
 
-    private Dictionary<string, string> RequestHeaders(IReadOnlyDictionary<string, string>? extra, string? idempotencyKey, bool idempotent)
+    private Dictionary<string, string> RequestHeaders<T>(IReadOnlyDictionary<string, string>? extra, string? idempotencyKey, bool idempotent)
     {
         var headers = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
-            ["Accept"] = "application/json",
+            ["Accept"] = typeof(T) == typeof(AttachmentDownload) ? "application/octet-stream" : "application/json",
             ["User-Agent"] = UserAgent,
         };
         foreach (var header in _defaultHeaders)
@@ -372,7 +372,10 @@ internal sealed class IsentHttp : IDisposable
         T? value;
         try
         {
-            value = IsBlank(body) ? null : JsonSerializer.Deserialize<T>(body, IsentJson.Options);
+            // Even an empty file or a body that looks like JSON is an attachment on a successful download.
+            value = typeof(T) == typeof(AttachmentDownload)
+                ? new AttachmentDownload(body) as T
+                : IsBlank(body) ? null : JsonSerializer.Deserialize<T>(body, IsentJson.Options);
         }
         catch (JsonException e)
         {

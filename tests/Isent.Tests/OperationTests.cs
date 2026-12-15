@@ -29,7 +29,7 @@ public class OperationTests
         }
 
         Assert.Equal("Bearer is_test_key", request.Header("Authorization"));
-        Assert.Equal("application/json", request.Header("Accept"));
+        Assert.Equal(op.Accept, request.Header("Accept"));
         Assert.Equal("isent-dotnet/" + IsentClient.Version, request.Header("User-Agent"));
         Assert.Equal(op.Idempotent, request.Header("Idempotency-Key") is not null);
     }

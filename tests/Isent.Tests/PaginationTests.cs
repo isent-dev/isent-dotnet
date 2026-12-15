@@ -70,8 +70,10 @@ public class PaginationTests
             .Respond(200, Page(true, "a")).Respond(200, Page(false, "b"))
             .Respond(200, Page(true, "a")).Respond(200, Page(false, "b"))
             .Respond(200, Page(true, "a")).Respond(200, Page(false, "b"))
+            .Respond(200, Page(true, "a")).Respond(200, Page(false, "b"))
             .Respond(200, Page(true, "a")).Respond(200, Page(false, "b")));
         Assert.Equal(2, await Count(t.Client.Emails.ListAllAsync()));
+        Assert.Equal(2, await Count(t.Client.ReceivedEmails.ListAllAsync(new ListReceivedEmailsRequest { DomainId = "dom_1" })));
         Assert.Equal(2, await Count(t.Client.Contacts.ListAllAsync()));
         Assert.Equal(2, await Count(t.Client.Broadcasts.ListAllAsync()));
         Assert.Equal(2, await Count(t.Client.Suppressions.ListAllAsync()));
@@ -79,6 +81,7 @@ public class PaginationTests
         Assert.Equal(new[]
         {
             "/v1/emails", "/v1/emails?after=a",
+            "/v1/received-emails?domain_id=dom_1", "/v1/received-emails?domain_id=dom_1&after=a",
             "/v1/contacts", "/v1/contacts?after=a",
             "/v1/broadcasts", "/v1/broadcasts?after=a",
             "/v1/suppressions", "/v1/suppressions?after=a",

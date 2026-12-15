@@ -68,7 +68,8 @@ await isent.Domains.GetAsync("dom_123", new RequestOptions
 
 ### Resources
 
-`Emails`, `Domains`, `ApiKeys`, `Contacts` (with `Contacts.Topics`), `Segments` (with `Segments.Contacts`), `Topics`,
+`Emails`, `ReceivedEmails` (with `ReceivedEmails.Attachments`), `Domains`, `ApiKeys`, `Contacts` (with `Contacts.Topics`),
+`Segments` (with `Segments.Contacts`), `Topics`,
 `Broadcasts`, `Templates`, `Events`, `Webhooks` (with `Webhooks.Deliveries`) and `Suppressions`. Methods follow the API
 reference: `ListAsync`, `CreateAsync`, `GetAsync`, `UpdateAsync`, `DeleteAsync` and actions such as
 `Emails.CancelAsync`, `Domains.VerifyAsync`, `Broadcasts.SendAsync`, `Templates.PublishAsync`,
@@ -172,14 +173,51 @@ later send into a replay of the first, and no other operation takes a key.
 
 ## Pagination
 
-`ListAsync` returns one page (`Data`, `HasMore`). On the lists that page (emails, contacts, broadcasts, suppressions and
-webhook deliveries), `ListAllAsync` returns every item, fetching pages as you go:
+`ListAsync` returns one page (`Data`, `HasMore`). On the lists that page (sent and received emails, contacts, broadcasts,
+suppressions and webhook deliveries), `ListAllAsync` returns every item, fetching pages as you go:
 
 ```csharp
 await foreach (var contact in isent.Contacts.ListAllAsync(new ListContactsRequest { SegmentId = "seg_123" }, cancellationToken))
 {
     Console.WriteLine(contact.Email);
 }
+```
+
+## Received email
+
+Use a live full-access key. List retained messages with `ReceivedEmails.ListAsync` or `ListAllAsync`, filtering by
+`Recipient`, `DomainId` or `Query`. Use the email ID from the list or an `email.received` event to retrieve its content.
+
+```csharp
+var email = await isent.ReceivedEmails.GetAsync(emailId, cancellationToken);
+foreach (var file in email.Attachments)
+{
+    if (file.Available && file.Id is string attachmentId)
+    {
+        var download = await isent.ReceivedEmails.Attachments.DownloadAsync(email.Id, attachmentId, cancellationToken);
+        ReadOnlyMemory<byte> bytes = download.Content;
+    }
+}
+```
+
+The API serves files up to 10 MiB. The SDK buffers each file in memory. Files can expire between calls
+and return `not_found`. Treat sender-provided HTML, filenames and file contents as untrusted.
+
+## Sandbox preview
+
+Use a test-mode key without a domain restriction. `Emails.SimulateAsync` renders a preview and returns an unsigned
+sample event without storing the message, delivering email or calling a webhook.
+
+```csharp
+var simulation = await isent.Emails.SimulateAsync(new SimulateEmailRequest
+{
+    From = "hello@example.com",
+    To = "zoe@example.com",
+    Subject = "Welcome",
+    Text = "Hello!",
+    Event = "email.delivered",
+}, cancellationToken);
+Console.WriteLine(simulation.Preview.Subject);
 ```
 
 ## Attachments

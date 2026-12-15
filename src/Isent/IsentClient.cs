@@ -117,6 +117,7 @@ public sealed class IsentClient : IDisposable
         }
 
         Emails = new EmailsResource(_http);
+        ReceivedEmails = new ReceivedEmailsResource(_http);
         Domains = new DomainsResource(_http);
         ApiKeys = new ApiKeysResource(_http);
         Contacts = new ContactsResource(_http);
@@ -131,6 +132,9 @@ public sealed class IsentClient : IDisposable
 
     /// <summary>Send and manage emails.</summary>
     public EmailsResource Emails { get; }
+
+    /// <summary>Received email and attachments.</summary>
+    public ReceivedEmailsResource ReceivedEmails { get; }
 
     /// <summary>Sending domains.</summary>
     public DomainsResource Domains { get; }
