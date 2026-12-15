@@ -42,6 +42,10 @@ public sealed record EventAccepted : IsentModel
     /// <summary>The automation runs this event started.</summary>
     [JsonPropertyName("runs")]
     public IReadOnlyList<AutomationRun> Runs { get; init; } = Array.Empty<AutomationRun>();
+
+    /// <summary>True when the monthly allowance blocked additional matching runs.</summary>
+    [JsonPropertyName("limit_reached")]
+    public bool? LimitReached { get; init; }
 }
 
 /// <summary>A run of an automation.</summary>

@@ -18,7 +18,7 @@ public sealed class EventsResource
     public Task<EventAccepted> SendAsync(SendEventRequest request, CancellationToken cancellationToken = default) =>
         SendAsync(request, null, cancellationToken);
 
-    /// <summary>Starts every active automation this event triggers (202). Idempotent: an <c>Idempotency-Key</c> is sent for you and reused by retries. <c>POST /events</c></summary>
+    /// <summary>Starts matching automations. A partial 202 sets <c>LimitReached</c>. If all matching runs are blocked the API returns 429 <c>monthly_quota_exceeded</c>. Idempotent: an <c>Idempotency-Key</c> is sent for you and reused by retries. <c>POST /events</c></summary>
     /// <param name="request">The event.</param>
     /// <param name="options">Settings for this call, or null.</param>
     /// <param name="cancellationToken">Cancels the call and its retries.</param>
