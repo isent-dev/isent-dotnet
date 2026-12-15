@@ -48,6 +48,39 @@ public class AttachmentTests
     }
 
     [Fact]
+    public async Task Inline_ids_survive_resolution_without_changing_the_original_attachment()
+    {
+        using var t = new TestClient();
+        var original = Attachment.FromBytes(Encoding.UTF8.GetBytes("hello"), "logo.png", "image/png");
+        var inline = original.WithContentId("logo@example.com");
+        Assert.Null(original.ContentId);
+        Assert.Equal("logo@example.com", inline.ContentId);
+        var sent = await SendWith(t, inline, inline.WithContentId(null));
+        JsonAssert.Equal($$"""
+            [
+              {"filename":"logo.png","content":"{{HelloBase64}}","content_type":"image/png","content_id":"logo@example.com"},
+              {"filename":"logo.png","content":"{{HelloBase64}}","content_type":"image/png"}
+            ]
+            """, sent.ToJsonString());
+    }
+
+    [Fact]
+    public async Task Email_metadata_reads_optional_content_id_and_preserves_the_mime_type()
+    {
+        using var t = new TestClient(new StubHandler().Respond(200, """
+            {"attachments":[
+              {"filename":"logo.png","contentType":"image/png","content_id":"logo","size":5},
+              {"filename":"invoice.pdf","contentType":"application/pdf","size":42}
+            ]}
+            """));
+        var email = await t.Client.Emails.GetAsync("em_1");
+        Assert.Equal("logo", email.Attachments[0].ContentId);
+        Assert.Equal("image/png", email.Attachments[0].ContentType);
+        Assert.Null(email.Attachments[1].ContentId);
+        Assert.Equal("application/pdf", email.Attachments[1].ContentType);
+    }
+
+    [Fact]
     public async Task A_url_is_downloaded_with_its_name_and_type()
     {
         var handler = new StubHandler().Respond((request, _) =>
@@ -257,12 +290,16 @@ public class AttachmentTests
         Assert.Throws<ArgumentNullException>(() => Attachment.FromStream(null!, "a"));
     }
 
-    [Fact]
-    public void Attachments_round_trip_through_json()
+    [Theory]
+    [InlineData(null)]
+    [InlineData("logo")]
+    public void Attachments_round_trip_through_json(string? contentId)
     {
-        var json = System.Text.Json.JsonSerializer.Serialize(Attachment.FromBase64(HelloBase64, "a.txt", "text/plain"), Isent.Internal.IsentJson.Options);
+        var attachment = Attachment.FromBase64(HelloBase64, "a.txt", "text/plain").WithContentId(contentId);
+        var json = System.Text.Json.JsonSerializer.Serialize(attachment, Isent.Internal.IsentJson.Options);
         var back = System.Text.Json.JsonSerializer.Deserialize<Attachment>(json, Isent.Internal.IsentJson.Options)!;
         Assert.Equal(("a.txt", HelloBase64, "text/plain"), (back.Filename, back.Content, back.ContentType));
+        Assert.Equal(contentId, back.ContentId);
     }
 
     [Fact]

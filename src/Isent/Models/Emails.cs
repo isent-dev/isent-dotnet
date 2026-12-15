@@ -266,6 +266,10 @@ public sealed record EmailAttachment
     [JsonPropertyName("contentType")]
     public string ContentType { get; init; } = "";
 
+    /// <summary>The inline Content-ID, when supplied on send.</summary>
+    [JsonPropertyName("content_id")]
+    public string? ContentId { get; init; }
+
     /// <summary>The size in bytes.</summary>
     [JsonPropertyName("size")]
     public long Size { get; init; }

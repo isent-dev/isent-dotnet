@@ -228,17 +228,21 @@ await isent.Emails.SendAsync(new SendEmailRequest
     From = "Acme <billing@mail.acme.com>",
     To = "amira@example.com",
     Subject = "Your invoice",
-    Html = "<p>Attached.</p>",
+    Html = "<img src='cid:logo' alt='Acme'><p>Attached.</p>",
     Attachments = new[]
     {
         Attachment.FromFile("invoices/2026-12.pdf"),                       // name from the path
         Attachment.FromBytes(csvBytes, "usage.csv", "text/csv"),
         Attachment.FromStream(stream, "report.xlsx"),
-        Attachment.FromBase64(base64, "logo.png"),
+        Attachment.FromBase64(base64, "logo.png", "image/png").WithContentId("logo"),
         Attachment.FromUrl(new Uri("https://files.acme.com/terms.pdf")), // downloaded first
     },
 }, cancellationToken);
 ```
+
+Call `.WithContentId("logo")` on any attachment to reference it in HTML as `cid:logo`. Use a unique ID per email,
+1–78 characters, optionally ending in `@domain`. Leave out `cid:` and angle brackets when setting the ID. The API
+validates the ID and returns it in `EmailAttachment.ContentId`. Omit the call for a regular attachment.
 
 Files, streams and URLs are read when you send, within the call's timeout and cancellation, and sent as base64. A
 download follows up to 10 redirects itself, checking each before it is requested (http or https, never from https to
