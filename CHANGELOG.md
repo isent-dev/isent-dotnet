@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.2.0](https://github.com/isent-dev/isent-dotnet/compare/v1.1.0...v1.2.0) (2026-12-15)
+
+
+### Features
+
+* support inline email attachments ([#6](https://github.com/isent-dev/isent-dotnet/issues/6)) ([6f4c599](https://github.com/isent-dev/isent-dotnet/commit/6f4c5995385438bc9803aaa776db1ae2c4e75111))
+
 ## [1.1.0](https://github.com/isent-dev/isent-dotnet/compare/v1.0.1...v1.1.0) (2026-12-15)
 
 
