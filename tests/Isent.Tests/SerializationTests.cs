@@ -16,6 +16,19 @@ public class SerializationTests
         .OrderBy(t => t.Name)
         .ToArray();
 
+    [Fact]
+    public void Partial_event_acceptance_preserves_started_runs()
+    {
+        const string response = """
+            {"object":"event","event":"order.paid","contact_id":"con_1","limit_reached":true,
+             "runs":[{"object":"automation_run","id":"run_1","automation_id":"au_1","status":"running"}]}
+            """;
+        var result = JsonSerializer.Deserialize<EventAccepted>(response);
+        Assert.NotNull(result);
+        Assert.True(result.LimitReached);
+        Assert.Equal("run_1", Assert.Single(result.Runs).Id);
+    }
+
     public static TheoryData<string> UpdateRequestNames()
     {
         var data = new TheoryData<string>();
