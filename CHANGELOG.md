@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.0](https://github.com/isent-dev/isent-dotnet/compare/v1.0.1...v1.1.0) (2026-12-15)
+
+
+### Features
+
+* List or retrieve received mail and download attachments with a live full-access key. Simulate delivery, bounce, complaint or inbound events with a test-mode key without a domain restriction. No message is stored or delivered by the simulator. ([#4](https://github.com/isent-dev/isent-dotnet/issues/4)) ([cf60ecf](https://github.com/isent-dev/isent-dotnet/commit/cf60ecfa6d97c9358c8a0d3f2d4d0bb53e1aa4ac))
+
 ## [1.0.1](https://github.com/isent-dev/isent-dotnet/compare/v1.0.0...v1.0.1) (2026-12-15)
 
 
