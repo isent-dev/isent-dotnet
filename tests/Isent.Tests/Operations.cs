@@ -12,7 +12,8 @@ internal sealed record Operation(
     string PathAndQuery,
     string? Body,
     Func<IsentClient, Task> Invoke,
-    bool Idempotent = false)
+    bool Idempotent = false,
+    string Accept = "application/json")
 {
     public override string ToString() => OperationId;
 }
@@ -53,6 +54,24 @@ internal static class Operations
         new("emails.update", "PATCH", "/v1/emails/em_1", """{"scheduled_at":"2030-01-01T09:00:00Z"}""",
             c => c.Emails.UpdateAsync("em_1", new UpdateEmailRequest { ScheduledAt = "2030-01-01T09:00:00Z" })),
         new("emails.cancel", "POST", "/v1/emails/em_1/cancel", null, c => c.Emails.CancelAsync("em_1")),
+
+        new("emails.simulate", "POST", "/v1/sandbox/emails",
+            """{"from":"mail@example.com","to":["zoe@example.com"],"subject":"Hello {{name}}","text":"Hi","html":"<p>Hi</p>","event":"email.delivered","variables":{"name":"Zoe"}}""",
+            c => c.Emails.SimulateAsync(new SimulateEmailRequest
+            {
+                From = "mail@example.com", To = "zoe@example.com", Subject = "Hello {{name}}", Text = "Hi", Html = "<p>Hi</p>",
+                Event = "email.delivered", Variables = new Dictionary<string, string> { ["name"] = "Zoe" },
+            })),
+
+        // Received emails
+        new("receivedEmails.list", "GET", "/v1/received-emails?recipient=zoe%2Ba%40example.com&query=order%20%231&domain_id=dom_1&limit=2&after=em_9", null,
+            c => c.ReceivedEmails.ListAsync(new ListReceivedEmailsRequest
+            {
+                Recipient = "zoe+a@example.com", Query = "order #1", DomainId = "dom_1", Limit = 2, After = "em_9",
+            })),
+        new("receivedEmails.get", "GET", "/v1/received-emails/em_1", null, c => c.ReceivedEmails.GetAsync("em_1")),
+        new("receivedEmails.attachments.download", "GET", "/v1/received-emails/em_1/attachments/att_1", null,
+            c => c.ReceivedEmails.Attachments.DownloadAsync("em_1", "att_1"), Accept: "application/octet-stream"),
 
         // Domains
         new("domains.list", "GET", "/v1/domains", null, c => c.Domains.ListAsync()),

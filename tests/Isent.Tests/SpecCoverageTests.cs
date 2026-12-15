@@ -46,7 +46,7 @@ public class SpecCoverageTests
     {
         using var client = new IsentClient(new System.Net.Http.HttpClient(), new IsentClientOptions { ApiKey = "is_test_x" });
         var ids = SpecOperations().Select(o => o.Op.GetProperty("operationId").GetString()!).ToList();
-        Assert.Equal(60, ids.Count);
+        Assert.Equal(64, ids.Count);
         foreach (var id in ids)
         {
             var (_, methods) = Resolve(client, id);
@@ -157,6 +157,7 @@ public class SpecCoverageTests
         ["ApiKey"] = typeof(ApiKey),
         ["ApiKeyCreated"] = typeof(ApiKeyCreated),
         ["ApiKeyList"] = typeof(IsentList<ApiKey>),
+        ["AttachmentDownload"] = typeof(AttachmentDownload),
         ["AutomationRun"] = typeof(AutomationRun),
         ["Broadcast"] = typeof(Broadcast),
         ["BroadcastList"] = typeof(IsentList<Broadcast>),
@@ -176,6 +177,11 @@ public class SpecCoverageTests
         ["EmailList"] = typeof(IsentList<Email>),
         ["EmailTag"] = typeof(EmailTag),
         ["EventAccepted"] = typeof(EventAccepted),
+        ["ReceivedEmail"] = typeof(ReceivedEmail),
+        ["ReceivedEmailAttachment"] = typeof(ReceivedEmailAttachment),
+        ["ReceivedEmailDetail"] = typeof(ReceivedEmailDetail),
+        ["ReceivedEmailList"] = typeof(IsentList<ReceivedEmail>),
+        ["SandboxEmail"] = typeof(SandboxEmail),
         ["Segment"] = typeof(Segment),
         ["SegmentContactRemoved"] = typeof(SegmentContactRemoved),
         ["SegmentContactsAdded"] = typeof(SegmentContactsAdded),
@@ -230,6 +236,8 @@ public class SpecCoverageTests
         ["domains.update"] = typeof(UpdateDomainRequest),
         ["emails.list"] = typeof(ListEmailsRequest),
         ["emails.send"] = typeof(SendEmailRequest),
+        ["emails.simulate"] = typeof(SimulateEmailRequest),
+        ["receivedEmails.list"] = typeof(ListReceivedEmailsRequest),
         ["emails.batch"] = typeof(BatchEmailRequest),
         ["emails.update"] = typeof(UpdateEmailRequest),
         ["events.send"] = typeof(SendEventRequest),

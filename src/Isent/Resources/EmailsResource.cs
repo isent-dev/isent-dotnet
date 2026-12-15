@@ -42,6 +42,19 @@ public sealed class EmailsResource
         return await _http.PostAsync<SendEmailResponse>("/emails", IsentJson.Serialize(resolved), options, cancellationToken, idempotent: true).ConfigureAwait(false);
     }
 
+    /// <inheritdoc cref="SimulateAsync(SimulateEmailRequest, RequestOptions, CancellationToken)"/>
+    public Task<SandboxEmail> SimulateAsync(SimulateEmailRequest request, CancellationToken cancellationToken = default) =>
+        SimulateAsync(request, null, cancellationToken);
+
+    /// <summary>Preview a message and simulate an event without delivery. <c>POST /sandbox/emails</c></summary>
+    /// <param name="request">The message and event to simulate.</param>
+    /// <param name="options">Settings for this call, or null.</param>
+    /// <param name="cancellationToken">Cancels the call.</param>
+    /// <returns>The rendered preview and sample event.</returns>
+    /// <exception cref="IsentException">The API or the client failed.</exception>
+    public Task<SandboxEmail> SimulateAsync(SimulateEmailRequest request, RequestOptions? options, CancellationToken cancellationToken = default) =>
+        _http.PostAsync<SandboxEmail>("/sandbox/emails", IsentJson.Body(request, nameof(request)), options, cancellationToken);
+
     /// <inheritdoc cref="BatchAsync(IEnumerable{BatchEmailRequest}, RequestOptions, CancellationToken)"/>
     public Task<SendBatchResponse> BatchAsync(IEnumerable<BatchEmailRequest> emails, CancellationToken cancellationToken = default) =>
         BatchAsync(emails, null, cancellationToken);
