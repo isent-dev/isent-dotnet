@@ -487,7 +487,7 @@ public class SpecCoverageTests
         }
     }
 
-    private static readonly HashSet<string> AttachmentWireNames = new() { "filename", "content", "content_type" };
+    private static readonly HashSet<string> AttachmentWireNames = new() { "filename", "content", "content_type", "content_id" };
 
     private static JsonElement Deref(JsonElement schema)
     {

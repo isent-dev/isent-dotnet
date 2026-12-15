@@ -46,6 +46,16 @@ public sealed class Attachment
     /// <summary>The MIME type, such as <c>application/pdf</c>; for URLs it defaults to the response's type.</summary>
     public string? ContentType { get; }
 
+    /// <summary>The bare Content-ID of an inline attachment, or null for a regular attachment.</summary>
+    public string? ContentId { get; private init; }
+
+    /// <summary>Sets the inline Content-ID on a copy of this attachment. Reference it in HTML as <c>cid:logo</c>.</summary>
+    /// <param name="contentId">A unique ID for this email, 1 to 78 characters, optionally ending in <c>@domain</c>.
+    /// Omit angle brackets and <c>cid:</c>. Pass null to remove the ID.</param>
+    /// <returns>An attachment using the same content source, including the same stream for <see cref="FromStream"/>.</returns>
+    public Attachment WithContentId(string? contentId) =>
+        new(Filename, ContentType, Content, _bytes, _path, _stream, _url) { ContentId = contentId };
+
     /// <summary>The content as base64, once known: set for <see cref="FromBase64"/> and after the email is sent.</summary>
     public string? Content { get; }
 
@@ -137,7 +147,7 @@ public sealed class Attachment
             throw Invalid("An attachment needs a filename.");
         }
 
-        return new Attachment(filename, contentType, content: content);
+        return new Attachment(filename, contentType, content: content) { ContentId = ContentId };
     }
 
     private static async Task<byte[]> ReadFileAsync(string path, TimeSpan timeout, CancellationToken cancellationToken)
@@ -437,7 +447,7 @@ public sealed class Attachment
         new(IsentErrorNames.Timeout, message, innerException: cause);
 }
 
-/// <summary>Writes an attachment as the API takes it: <c>{ filename, content, content_type }</c>.</summary>
+/// <summary>Writes an attachment as the API takes it: <c>{ filename, content, content_type, content_id }</c>.</summary>
 internal sealed class AttachmentJsonConverter : JsonConverter<Attachment>
 {
     public override Attachment? Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
@@ -447,7 +457,10 @@ internal sealed class AttachmentJsonConverter : JsonConverter<Attachment>
         var filename = root.TryGetProperty("filename", out var f) ? f.GetString() : null;
         var content = root.TryGetProperty("content", out var c) ? c.GetString() : null;
         var contentType = root.TryGetProperty("content_type", out var t) && t.ValueKind == JsonValueKind.String ? t.GetString() : null;
-        return Attachment.FromBase64(content ?? "", filename ?? "", contentType);
+        var attachment = Attachment.FromBase64(content ?? "", filename ?? "", contentType);
+        return root.TryGetProperty("content_id", out var id) && id.ValueKind == JsonValueKind.String
+            ? attachment.WithContentId(id.GetString())
+            : attachment;
     }
 
     public override void Write(Utf8JsonWriter writer, Attachment value, JsonSerializerOptions options)
@@ -463,6 +476,11 @@ internal sealed class AttachmentJsonConverter : JsonConverter<Attachment>
         if (value.ContentType is not null)
         {
             writer.WriteString("content_type", value.ContentType);
+        }
+
+        if (value.ContentId is not null)
+        {
+            writer.WriteString("content_id", value.ContentId);
         }
 
         writer.WriteEndObject();
